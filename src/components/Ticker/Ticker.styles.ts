@@ -80,13 +80,32 @@ export const SelectorPanel = styled.div`
   position: absolute;
   top: calc(100% + 8px);
   right: 8px;
-  width: 240px;
+  width: min(280px, calc(100vw - 16px));
+  max-height: 70vh;
+  overflow-y: auto;
   padding: 8px;
   background: ${theme.colors.surface};
   border: 1px solid ${theme.colors.border};
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   z-index: 10;
+`;
+
+export const PanelSection = styled.div`
+  padding: 4px 0 8px;
+  border-bottom: 1px solid ${theme.colors.border};
+
+  &:last-child {
+    border-bottom: 0;
+    padding-bottom: 4px;
+  }
+`;
+
+export const SpeedRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
 `;
 
 export const SelectorTitle = styled.div`
