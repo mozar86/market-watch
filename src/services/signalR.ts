@@ -1,6 +1,9 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import type { HubConnection } from '@microsoft/signalr';
 import type { BiquoteTick } from '../types/market';
+import { toUnifiedQuote } from './providers/biquote';
+
+export { toUnifiedQuote };
 
 /**
  * Uma única conexão SignalR compartilhada para todos os ativos.
