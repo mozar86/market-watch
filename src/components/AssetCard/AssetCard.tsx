@@ -1,4 +1,3 @@
-import { QUOTE_SOURCE_LABELS } from '../../types/market';
 import type { AssetState } from '../../types/market';
 import { formatPercent, formatPrice, formatQuoteTime } from '../../utils/formatters';
 import {
@@ -98,9 +97,6 @@ export function AssetCard({ asset, marketClosed }: AssetCardProps) {
         ) : (
           <>Atualizado às {formatQuoteTime(asset.lastUpdatedAt)}</>
         )}
-        {quote && asset.quoteSource ? (
-          <> · Fonte: {QUOTE_SOURCE_LABELS[asset.quoteSource]}</>
-        ) : null}
       </Footer>
     </Card>
   );
