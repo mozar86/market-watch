@@ -6,6 +6,12 @@ const scroll = keyframes`
   to { transform: translateX(-50%); }
 `;
 
+export const TickerWrap = styled.div`
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+`;
+
 export const TickerBar = styled.div`
   position: relative;
   width: 100%;
@@ -68,6 +74,50 @@ export const ControlButton = styled.button`
     outline: 2px solid ${theme.colors.textSecondary};
     outline-offset: 1px;
   }
+`;
+
+export const SelectorPanel = styled.div`
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 8px;
+  width: 240px;
+  padding: 8px;
+  background: ${theme.colors.surface};
+  border: 1px solid ${theme.colors.border};
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 10;
+`;
+
+export const SelectorTitle = styled.div`
+  padding: 4px 8px 8px;
+  color: ${theme.colors.textSecondary};
+  font-size: 12px;
+  font-weight: 600;
+`;
+
+export const SelectorRow = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  input {
+    accent-color: ${theme.colors.up};
+  }
+`;
+
+export const SelectorCount = styled.div`
+  padding: 8px 8px 4px;
+  color: ${theme.colors.textSecondary};
+  font-size: 11px;
 `;
 
 export const SpeedLabel = styled.span`
