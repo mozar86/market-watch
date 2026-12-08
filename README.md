@@ -21,10 +21,10 @@ USD/BRL, XAU/USD (ouro) e DXY (índice do dólar).
 
 Por símbolo vale a cotação com o **timestamp mais recente** entre as
 fontes ativas; em empate, vale a ordem de prioridade. Uma fonte que
-falha nunca derruba as outras. Cada card mostra a fonte do dado
-exibido e o rodapé lista as fontes ativas. **Nenhuma das fontes é
-cotação oficial de bolsa nem benchmark regulado** — todos os dados
-são indicativos.
+falha nunca derruba as outras. O nome das fontes **não é exibido
+na tela** (decisão do usuário, 08/12/2026): nem nos cards nem no
+rodapé. **Nenhuma das fontes é cotação oficial de bolsa nem
+benchmark regulado** — todos os dados são indicativos.
 
 | Prioridade | Provedor | Cobre os 10? | Chave? | Tempo real ou polling | Limites / ressalvas |
 |---|---|---|---|---|---|
@@ -119,7 +119,7 @@ Requisitos: Node.js 20+ e npm.
 ```
 src/
   components/Ticker/            faixa superior, rolagem infinita
-  components/AssetCard/         card de cada ativo (mostra a fonte)
+  components/AssetCard/         card de cada ativo
   components/ConnectionStatus/  estado da conexão e do mercado
   services/marketData.ts        orquestrador multi-fonte (frescor)
   services/signalR.ts           conexão SignalR da Biquote (suspensa)
