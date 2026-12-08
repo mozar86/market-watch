@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AssetState } from '../../types/market';
 import { formatPercent, formatPrice } from '../../utils/formatters';
 import {
@@ -10,12 +10,31 @@ import {
   Group,
   Item,
   Price,
+  SelectorCount,
+  SelectorPanel,
+  SelectorRow,
+  SelectorTitle,
   SpeedLabel,
   Symbol,
   TickerBar,
+  TickerWrap,
   Track,
   Unavailable,
 } from './Ticker.styles';
+
+/** Chave da escolha de pares do ticker, salva no navegador. */
+const STORAGE_KEY = 'market-watch:ticker-assets';
+
+function loadSelected(all: string[]): string[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return all;
+    const saved = (JSON.parse(raw) as string[]).filter((s) => all.includes(s));
+    return saved.length > 0 ? saved : all;
+  } catch {
+    return all;
+  }
+}
 
 /** Duração base da volta completa (60 s) na velocidade 1×. */
 const BASE_DURATION_S = 60;
@@ -39,13 +58,38 @@ interface TickerProps {
 export function Ticker({ assets, marketClosed }: TickerProps) {
   const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [selected, setSelected] = useState<string[]>(() =>
+    loadSelected(assets.map((a) => a.apiSymbol)),
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(selected));
+    } catch {
+      /* armazenamento indisponível: a escolha vale só nesta sessão */
+    }
+  }, [selected]);
 
   const slower = () => setSpeed((s) => Math.max(MIN_SPEED, s - SPEED_STEP));
   const faster = () => setSpeed((s) => Math.min(MAX_SPEED, s + SPEED_STEP));
 
+  const toggleAsset = (apiSymbol: string) =>
+    setSelected((current) => {
+      if (current.includes(apiSymbol)) {
+        // Manter ao menos 1 par na rolagem.
+        if (current.length <= 1) return current;
+        return current.filter((s) => s !== apiSymbol);
+      }
+      return [...current, apiSymbol];
+    });
+
+  // Respeita a ordem original da lista ao exibir os escolhidos.
+  const visibleAssets = assets.filter((a) => selected.includes(a.apiSymbol));
+
   const renderItems = (ariaHidden: boolean) => (
     <Group aria-hidden={ariaHidden}>
-      {assets.map((asset) => (
+      {visibleAssets.map((asset) => (
         <Item key={asset.apiSymbol}>
           {asset.flags ? <Flags>{asset.flags}</Flags> : null}
           <Symbol>{asset.displaySymbol}</Symbol>
@@ -69,28 +113,58 @@ export function Ticker({ assets, marketClosed }: TickerProps) {
   );
 
   return (
-    <TickerBar role="marquee" aria-label="Cotações em tempo real">
-      <Track $duration={BASE_DURATION_S / speed} $paused={paused}>
-        {renderItems(false)}
-        {renderItems(true)}
-      </Track>
-      <Controls aria-label="Controles da rolagem">
-        <ControlButton type="button" onClick={slower} disabled={speed <= MIN_SPEED} aria-label="Diminuir velocidade da rolagem">
-          −
-        </ControlButton>
-        <SpeedLabel aria-live="polite">{speed.toFixed(1).replace('.', ',')}×</SpeedLabel>
-        <ControlButton type="button" onClick={faster} disabled={speed >= MAX_SPEED} aria-label="Aumentar velocidade da rolagem">
-          +
-        </ControlButton>
-        <ControlButton
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? 'Retomar rolagem' : 'Paralisar rolagem'}
-          aria-pressed={paused}
-        >
-          {paused ? '▶' : '⏸'}
-        </ControlButton>
-      </Controls>
-    </TickerBar>
+    <TickerWrap>
+      <TickerBar role="marquee" aria-label="Cotações em tempo real">
+        <Track $duration={BASE_DURATION_S / speed} $paused={paused}>
+          {renderItems(false)}
+          {renderItems(true)}
+        </Track>
+        <Controls aria-label="Controles da rolagem">
+          <ControlButton type="button" onClick={slower} disabled={speed <= MIN_SPEED} aria-label="Diminuir velocidade da rolagem">
+            −
+          </ControlButton>
+          <SpeedLabel aria-live="polite">{speed.toFixed(1).replace('.', ',')}×</SpeedLabel>
+          <ControlButton type="button" onClick={faster} disabled={speed >= MAX_SPEED} aria-label="Aumentar velocidade da rolagem">
+            +
+          </ControlButton>
+          <ControlButton
+            type="button"
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? 'Retomar rolagem' : 'Paralisar rolagem'}
+            aria-pressed={paused}
+          >
+            {paused ? '▶' : '⏸'}
+          </ControlButton>
+          <ControlButton
+            type="button"
+            onClick={() => setPanelOpen((o) => !o)}
+            aria-label="Escolher pares da rolagem"
+            aria-expanded={panelOpen}
+            aria-pressed={panelOpen}
+          >
+            ☰
+          </ControlButton>
+        </Controls>
+      </TickerBar>
+      {panelOpen ? (
+        <SelectorPanel aria-label="Escolher pares da rolagem">
+          <SelectorTitle>Pares na rolagem do topo</SelectorTitle>
+          {assets.map((asset) => (
+            <SelectorRow key={asset.apiSymbol}>
+              <input
+                type="checkbox"
+                checked={selected.includes(asset.apiSymbol)}
+                onChange={() => toggleAsset(asset.apiSymbol)}
+              />
+              {asset.flags ? <Flags>{asset.flags}</Flags> : null}
+              <span>{asset.displaySymbol}</span>
+            </SelectorRow>
+          ))}
+          <SelectorCount>
+            {visibleAssets.length} de {assets.length} pares na rolagem
+          </SelectorCount>
+        </SelectorPanel>
+      ) : null}
+    </TickerWrap>
   );
 }
