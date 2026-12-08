@@ -1,0 +1,86 @@
+/**
+ * Tipos TypeScript definidos a partir das respostas reais da Biquote,
+ * verificadas em 2026-12-07 (ver validacao-biquote-market-watch-2026-12-07.md).
+ *
+ * Regras que estes tipos impõem:
+ * - `last` e `volume` são sempre 0 para FX/CFD: não existem aqui.
+ * - `dayDiffPercent` NÃO é usado em lugar nenhum: a variação é sempre
+ *   calculada a partir da abertura da barra diária aberta.
+ * - `time` (formato MetaTrader) não é usado: usa-se `timestamp` (ISO).
+ */
+
+/** Tick retornado por GET /api/{symbol} e GET /api/latest. */
+export interface BiquoteTick {
+  symbol: string;
+  description: string;
+  bid: number;
+  ask: number;
+  /** Preço de referência. */
+  mid: number;
+  spread: number;
+  high: number;
+  low: number;
+  direction: 'UP' | 'DOWN' | 'FLAT';
+  /** Campo da API — NÃO usar para exibir variação (diverge da abertura do dia). */
+  dayDiffPercent: number;
+  /** ISO 8601 UTC. Único campo de horário confiável. */
+  timestamp: string;
+  source: string;
+  marketState: 'open' | 'closed';
+  stale: boolean;
+  quoteAgeSeconds: number;
+  lastQuoteAt: string;
+}
+
+/** Uma barra OHLC diária de GET /api/{symbol}/ohlc?interval=1d. */
+export interface OhlcBar {
+  openTime: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  tickVolume: number;
+  /** true = barra do dia corrente, ainda aberta. */
+  isOpen: boolean;
+}
+
+export interface OhlcResponse {
+  symbol: string;
+  interval: string;
+  bars: OhlcBar[];
+}
+
+export type ConnectionStatus =
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'disconnected';
+
+export type MarketState = 'open' | 'closed' | 'unknown';
+
+/**
+ * Visão consolidada de um ativo para a UI.
+ * `quote` é a última cotação conhecida e NUNCA é apagada quando o
+ * mercado fecha ou a conexão cai — apenas marcada como desatualizada.
+ */
+export interface AssetState {
+  apiSymbol: string;
+  displaySymbol: string;
+  name: string;
+  flags: string;
+  decimals: number;
+  /** Última cotação conhecida (REST inicial ou último tick SignalR). */
+  quote: BiquoteTick | null;
+  /** Barra diária aberta (isOpen=true): abertura, máxima e mínima do dia. */
+  todayBar: OhlcBar | null;
+  /** Barra fechada anterior (isOpen=false): só o close é exibido. */
+  previousBar: OhlcBar | null;
+  /** (mid − open de hoje) / open de hoje × 100. null sem abertura ou sem cotação. */
+  changePercent: number | null;
+  /** true quando a cotação está desatualizada (stale ou > 60 s sem tick). */
+  isStale: boolean;
+  /** true quando a API não retornou dados para o ativo. */
+  unavailable: boolean;
+  lastUpdatedAt: string | null;
+}
