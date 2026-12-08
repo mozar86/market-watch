@@ -60,6 +60,62 @@ export type ConnectionStatus =
 export type MarketState = 'open' | 'closed' | 'unknown';
 
 /**
+ * Origem de uma cotação unificada, em ordem de prioridade do orquestrador:
+ * 1) Finnhub (principal, só com chave),
+ * 2) Twelve Data (só com chave, só sob demanda),
+ * 3) Yahoo Finance (sem chave, sem API oficial),
+ * 4) Biquote (SUSPENSA por decisão do usuário — só volta com
+ *    VITE_ENABLE_BIQUOTE=true; sem isso não é consultada nem exibida).
+ * FXCM NÃO é uma fonte: exige conta de trading e foi descartado por
+ * questões regulatórias (ver README).
+ */
+export type QuoteSource = 'biquote' | 'finnhub' | 'twelvedata' | 'yahoo';
+
+export const QUOTE_SOURCE_LABELS: Record<QuoteSource, string> = {
+  biquote: 'Biquote',
+  finnhub: 'Finnhub',
+  twelvedata: 'Twelve Data',
+  yahoo: 'Yahoo Finance',
+};
+
+/** Ordem de prioridade usada como desempate quando dois provedores
+ *  retornam a mesma cotação com o mesmo timestamp. */
+export const QUOTE_SOURCE_PRIORITY: QuoteSource[] = [
+  'finnhub',
+  'twelvedata',
+  'yahoo',
+  'biquote',
+];
+
+/**
+ * Cotação normalizada de qualquer provedor. `mid` é o preço de
+ * referência; `high`/`low` são a máxima/mínima do dia quando o
+ * provedor as informa (para ticks de WebSocket sem esses campos,
+ * valem o próprio preço do tick). A variação % NUNCA vem da fonte:
+ * é sempre calculada a partir da abertura da barra de hoje.
+ */
+export interface UnifiedQuote {
+  /** Símbolo interno do app (ex.: EURUSD, XAUUSD, DXY). */
+  apiSymbol: string;
+  mid: number;
+  bid?: number;
+  ask?: number;
+  high: number;
+  low: number;
+  /** ISO 8601 UTC — critério de frescor entre provedores. */
+  timestamp: string;
+  source: QuoteSource;
+  marketState?: 'open' | 'closed';
+  stale?: boolean;
+}
+
+/** Barras diárias de um símbolo, já separadas em hoje e anterior. */
+export interface DailyOhlc {
+  today: OhlcBar | null;
+  previous: OhlcBar | null;
+}
+
+/**
  * Visão consolidada de um ativo para a UI.
  * `quote` é a última cotação conhecida e NUNCA é apagada quando o
  * mercado fecha ou a conexão cai — apenas marcada como desatualizada.
@@ -70,8 +126,10 @@ export interface AssetState {
   name: string;
   flags: string;
   decimals: number;
-  /** Última cotação conhecida (REST inicial ou último tick SignalR). */
-  quote: BiquoteTick | null;
+  /** Última cotação conhecida (qualquer provedor; nunca apagada). */
+  quote: UnifiedQuote | null;
+  /** De qual provedor veio a cotação exibida. null sem cotação. */
+  quoteSource: QuoteSource | null;
   /** Barra diária aberta (isOpen=true): abertura, máxima e mínima do dia. */
   todayBar: OhlcBar | null;
   /** Barra fechada anterior (isOpen=false): só o close é exibido. */
