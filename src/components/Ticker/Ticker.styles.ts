@@ -7,6 +7,7 @@ const scroll = keyframes`
 `;
 
 export const TickerBar = styled.div`
+  position: relative;
   width: 100%;
   height: ${theme.ticker.height};
   background: #0a0d13;
@@ -17,14 +18,66 @@ export const TickerBar = styled.div`
   flex-shrink: 0;
 `;
 
-export const Track = styled.div`
+export const Track = styled.div<{ $duration: number; $paused: boolean }>`
   display: flex;
   width: max-content;
-  animation: ${scroll} 60s linear infinite;
+  animation: ${scroll} ${({ $duration }) => $duration}s linear infinite;
+  animation-play-state: ${({ $paused }) => ($paused ? 'paused' : 'running')};
 
   ${TickerBar}:hover & {
     animation-play-state: paused;
   }
+`;
+
+export const Controls = styled.div`
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 12px;
+  background: #0a0d13;
+  border-left: 1px solid ${theme.colors.border};
+  z-index: 2;
+  flex-shrink: 0;
+`;
+
+export const ControlButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  background: ${theme.colors.surface};
+  color: ${theme.colors.text};
+  border: 1px solid ${theme.colors.border};
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${theme.colors.textSecondary};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${theme.colors.textSecondary};
+    outline-offset: 1px;
+  }
+`;
+
+export const SpeedLabel = styled.span`
+  min-width: 38px;
+  text-align: center;
+  color: ${theme.colors.textSecondary};
+  font-family: ${theme.font.mono};
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
 `;
 
 export const Group = styled.div`
